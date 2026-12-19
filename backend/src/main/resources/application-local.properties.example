@@ -1,0 +1,11 @@
+server.port=8080
+
+app.allowed-origins=http://localhost:5173
+entra.tenant-id=
+entra.client-id=
+entra.authority=
+
+jira.base-url=https://example.atlassian.net
+jira.board-id=
+jira.client-id=
+jira.client-secret=

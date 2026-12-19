@@ -12,3 +12,8 @@ dist/
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
+backend/.env
+backend/src/main/resources/application-local.properties
+frontend/.env
+frontend/.env.local
+frontend/.env.*.local

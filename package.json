@@ -1,0 +1,15 @@
+{
+  "name": "jira-sprint-risk-dashboard",
+  "private": true,
+  "scripts": {
+    "install:frontend": "npm install --prefix frontend",
+    "dev:frontend": "npm run dev --prefix frontend",
+    "build:frontend": "npm run build --prefix frontend",
+    "lint:frontend": "npm run lint --prefix frontend",
+    "install:backend": "cd backend && mvn dependency:go-offline",
+    "dev:backend": "cd backend && mvn spring-boot:run",
+    "test:backend": "cd backend && mvn test",
+    "dev": "npm run dev:frontend",
+    "test": "npm run build:frontend"
+  }
+}
