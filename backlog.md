@@ -19,12 +19,15 @@ Build a manager-only React and Spring Boot dashboard that reads Jira Cloud sprin
 
 ### Repository and project structure
 - [x] Create or confirm the backend Spring Boot project structure and package boundaries.
-- [x] Create or confirm the React application structure and routing approach.
+- [x] Create the React application structure and initial app entry point.
+- [ ] Select and implement the frontend routing approach.
 - [x] Add backend and frontend environment-specific configuration templates.
 - [x] Add `.env`-style or application configuration exclusions to source-control ignore rules.
-- [ ] Configure backend and frontend formatters and linters.
+- [x] Configure the frontend Oxlint setup.
+- [ ] Configure backend formatting and linting.
 - [x] Add dependency locking or a reproducible dependency manifest for both applications.
-- [x] Add shared development scripts for installing dependencies, starting both applications, and running tests.
+- [x] Add initial per-application development and frontend validation scripts.
+- [ ] Add complete shared scripts for installing dependencies, starting both applications, and running all tests.
 
 ### Jira and board discovery
 - [ ] Identify the board name or numeric board ID for project `EPMCDMETST`.
@@ -69,9 +72,9 @@ Build a manager-only React and Spring Boot dashboard that reads Jira Cloud sprin
 ## 2. Core Features
 
 ### Backend API foundation
-- [ ] Create Spring Boot application configuration and module/package structure.
+- [x] Create Spring Boot application configuration and module/package structure.
 - [ ] Add server-side configuration for Entra ID validation and authorized roles.
-- [ ] Implement a health or readiness endpoint that does not expose sensitive configuration.
+- [x] Implement a health endpoint that does not expose sensitive configuration.
 - [ ] Add centralized API error handling with a Jira-access-failure response type.
 - [ ] Define API response models for dashboards, sprints, issue counts, filters, risks, and API errors.
 - [ ] Add structured logging that excludes tokens, secrets, and unnecessary Jira response payloads.
@@ -331,3 +334,16 @@ Build a manager-only React and Spring Boot dashboard that reads Jira Cloud sprin
 - [ ] Story Points representation for issues with no estimate.
 - [ ] Jira and Entra application registration approvals.
 - [ ] Jira OAuth scope and token-persistence requirements.
+
+## Progress updates
+
+### 2026-12-20
+
+- Created the initial Spring Boot backend and React/Vite frontend project structures.
+- Added local environment templates and ignore rules for local configuration and secrets.
+- Added the backend `/api/health` endpoint and initial npm scripts.
+- Installed frontend dependencies and generated `frontend/package-lock.json`.
+- Verified the frontend production build and Oxlint; both passed.
+- Backend build and tests have not been run because Java is unavailable in the current environment.
+- Committed the initial project setup as `bffc315` (`Set up Jira dashboard project structure`).
+- No Jira, Entra ID, or Azure registrations/configuration have been completed; related setup tasks remain open.
