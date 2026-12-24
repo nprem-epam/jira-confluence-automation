@@ -20,7 +20,7 @@ Build a manager-only React and Spring Boot dashboard that reads Jira Cloud sprin
 ### Repository and project structure
 - [x] Create or confirm the backend Spring Boot project structure and package boundaries.
 - [x] Create the React application structure and initial app entry point.
-- [ ] Select and implement the frontend routing approach. (GitHub issue #1)
+- [ ] Select and implement the frontend routing approach. (GitHub issue #1)(URL : https://github.com/nprem-epam/jira-confluence-automation/issues/1) 
 - [x] Add backend and frontend environment-specific configuration templates.
 - [x] Add `.env`-style or application configuration exclusions to source-control ignore rules.
 - [x] Configure the frontend Oxlint setup.
