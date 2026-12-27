@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Build a manager-only React and Spring Boot dashboard that reads Jira Cloud sprint data and makes committed progress, completion progress, blockers, overdue issues, stale issues, and Jira API failures visible to an authorized Delivery Manager.
+Build a manager-only React and Node.js dashboard that reads Jira Cloud sprint data and makes committed progress, completion progress, blockers, overdue issues, stale issues, and Jira API failures visible to an authorized Delivery Manager.
 
 ## Delivery assumptions
 
@@ -18,14 +18,14 @@ Build a manager-only React and Spring Boot dashboard that reads Jira Cloud sprin
 ## 1. Setup
 
 ### Repository and project structure
-- [x] Create or confirm the backend Spring Boot project structure and package boundaries.
+- [x] Create or confirm the backend Node.js/TypeScript project structure and package boundaries.
 - [x] Create the React application structure and initial app entry point.
 - [ ] Select and implement the frontend routing approach. (GitHub issue #1)(URL : https://github.com/nprem-epam/jira-confluence-automation/issues/1) 
 - [x] Add backend and frontend environment-specific configuration templates.
 - [x] Add `.env`-style or application configuration exclusions to source-control ignore rules.
 - [x] Configure the frontend Oxlint setup.
 - [ ] Configure backend formatting and linting.
-- [x] Add dependency locking or a reproducible dependency manifest for both applications.
+- [ ] Add dependency locking or a reproducible dependency manifest for both applications.
 - [x] Add initial per-application development and frontend validation scripts.
 - [ ] Add complete shared scripts for installing dependencies, starting both applications, and running all tests.
 
@@ -72,9 +72,9 @@ Build a manager-only React and Spring Boot dashboard that reads Jira Cloud sprin
 ## 2. Core Features
 
 ### Backend API foundation
-- [x] Create Spring Boot application configuration and module/package structure.
+- [x] Create Node.js/Express application configuration and module structure.
 - [ ] Add server-side configuration for Entra ID validation and authorized roles.
-- [x] Implement a health endpoint that does not expose sensitive configuration.
+- [ ] Implement a health endpoint that does not expose sensitive configuration.
 - [ ] Add centralized API error handling with a Jira-access-failure response type.
 - [ ] Define API response models for dashboards, sprints, issue counts, filters, risks, and API errors.
 - [ ] Add structured logging that excludes tokens, secrets, and unnecessary Jira response payloads.
@@ -178,7 +178,7 @@ Build a manager-only React and Spring Boot dashboard that reads Jira Cloud sprin
 
 ### Frontend-backend contract
 - [ ] Define and document the application API endpoints and JSON models.
-- [ ] Integrate the React dashboard with the protected Spring Boot API.
+- [ ] Integrate the React dashboard with the protected Node.js API.
 - [ ] Centralize frontend API requests and authorization handling.
 - [ ] Add consistent handling for 401 unauthorized and 403 forbidden responses.
 - [ ] Map backend Jira authorization and permission failures to visible frontend errors.
@@ -243,7 +243,7 @@ Build a manager-only React and Spring Boot dashboard that reads Jira Cloud sprin
 - [ ] Test refresh behavior on page load and selection changes.
 
 ### Integration and contract tests
-- [ ] Test React-to-Spring-Boot protected API calls.
+- [ ] Test React-to-Node.js protected API calls.
 - [ ] Test the Jira REST client against mocked Jira responses.
 - [ ] Test OAuth token exchange and refresh flows with mocked providers.
 - [ ] Validate frontend API contracts against backend response models.
@@ -347,3 +347,8 @@ Build a manager-only React and Spring Boot dashboard that reads Jira Cloud sprin
 - Backend build and tests have not been run because Java is unavailable in the current environment.
 - Committed the initial project setup as `bffc315` (`Set up Jira dashboard project structure`).
 - No Jira, Entra ID, or Azure registrations/configuration have been completed; related setup tasks remain open.
+
+### 2026-12-27
+
+- Changed the planned backend from Spring Boot to Node.js/TypeScript/Express.
+- Replaced the Spring Boot source with an empty backend skeleton; implementation, dependency installation, and backend build validation remain pending.

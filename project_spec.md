@@ -46,7 +46,7 @@ Build a manager-only web dashboard for a Delivery Manager overseeing 12 people w
 ## 6. Proposed architecture
 
 - **Frontend:** React web application.
-- **Backend:** Java with Spring Boot, exposing a small application API to the frontend.
+- **Backend:** Node.js with TypeScript and Express, exposing a small application API to the frontend.
 - **Hosting:** Internal Azure cloud hosting. Azure hosting service is undecided; Azure App Service is a candidate to confirm.
 - The backend calls Jira Cloud; Jira credentials and OAuth tokens must not be exposed to the browser.
 
