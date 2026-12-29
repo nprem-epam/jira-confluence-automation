@@ -4,20 +4,25 @@
   "version": "0.1.0",
   "type": "module",
   "engines": {
-    "node": ">=26.0.0"
+    "node": "26.15.1"
   },
   "scripts": {
-    "dev": "node --watch src/server.ts",
+    "dev": "node --env-file-if-exists=.env --watch src/server.ts",
     "build": "tsc",
-    "start": "node dist/server.js",
-    "test": "node --test"
+    "start": "node --env-file-if-exists=.env dist/server.js",
+    "test": "node --test",
+    "db:migrate": "node-pg-migrate up",
+    "db:rollback": "node-pg-migrate down"
   },
   "dependencies": {
-    "express": "^5.3.0"
+    "express": "^5.3.0",
+    "node-pg-migrate": "^9.0.1",
+    "pg": "^8.23.1"
   },
   "devDependencies": {
     "@types/express": "^5.0.6",
     "@types/node": "^26.6.12",
+    "@types/pg": "^8.23.1",
     "typescript": "^7.1.2"
   }
 }

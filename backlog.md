@@ -7,11 +7,15 @@ Build a manager-only React and Node.js dashboard that reads Jira Cloud sprint da
 ## Delivery assumptions
 
 - Follow the requested phase order: Setup, Core Features, Integration, Testing, Documentation.
-- Prioritize authentication and authorization, Jira integration, risk/blocker indicators, and Azure deployment.
-- The Story Points representation for issues without estimates remains undecided and must be confirmed with the product owner.
-- The three-business-day stale rule will use an organization holiday calendar.
+- Prioritize authentication and authorization, Jira integration, risk/blocker indicators, and acceptance-ready prototype validation. Azure production deployment is deferred.
+- Unestimated issues are excluded from Story Points sums and counted separately.
+- The prototype risk calendar uses `Asia/Kolkata`, Monday-Friday business days, and no holidays; stale cutoff and missing/invalid dates follow the approved specification.
 - Jira Project `EPMCDMETST` and one selected board are the initial scope.
 - The dashboard does not send notifications or poll Jira continuously.
+- This release is Jira-only; Confluence is a separate future feature.
+- Support up to 500 sprint issues, cursor pages of up to 100, and successful dashboard refresh P95 <= 10 seconds under normal Jira availability.
+- Use the approved T002 identity/OAuth defaults; local tests use mocked providers and an in-memory secure-store fake. Tenant/app IDs and registered callback/scope values are needed before live provider testing.
+- The user approved T009-T013 (local foundation) on 2026-12-29. Jira board-specific implementation remains deferred until the Jira administrator supplies the board ID and exact `Blocked`/`Done` status names.
 
 ---
 
@@ -32,26 +36,30 @@ Build a manager-only React and Node.js dashboard that reads Jira Cloud sprint da
 ### Jira and board discovery
 - [ ] Identify the board name or numeric board ID for project `EPMCDMETST`.
 - [ ] Record the board ID in environment configuration rather than hardcoding it.
+- [x] Map Jira sprint states `active`, `future`, and `closed` to the approved UI categories; fail visibly on unknown states.
+- [ ] Confirm the exact project-specific Jira status names for `Blocked` and `Done`.
+- [ ] Resolve the Story Points, Epic, assignee, due-date, and updated-date field IDs from Jira metadata by approved display name; fail if missing or ambiguous.
+- [x] When the board/backend source is unavailable, show a safe unavailable-source error and do not display a prior snapshot as current or stale.
 - [ ] Confirm the Jira Cloud base URL and project access.
 - [ ] Identify the Jira account and API permissions available for the integration.
 - [ ] Confirm that OAuth 2.0 user authorization can be registered for Jira Cloud.
 - [ ] Document Jira permission failures and required scopes before implementation.
 
-### Microsoft Entra ID setup
+### Microsoft Entra ID setup (provider values required before live testing)
 - [ ] Coordinate registration of the dashboard Entra ID application with administrators.
 - [ ] Configure redirect URIs for local development and approved Azure environments.
 - [ ] Configure allowed users, groups, or app roles for the Delivery Manager.
 - [ ] Obtain the tenant ID, application or client ID, redirect URI, and backend authority values.
-- [ ] Define the server-side role or claim that identifies an authorized Delivery Manager.
+- [ ] Configure the `Dashboard.Manager` app-role assignment for the selected Entra tenant.
 
-### Jira OAuth setup
+### Jira OAuth setup (provider values required before live testing)
 - [ ] Coordinate Jira OAuth 2.0 application registration with administrators.
 - [ ] Configure the Jira authorization callback URL.
 - [ ] Store the Jira client ID and client secret in an approved secure store.
-- [ ] Confirm whether access and refresh tokens must be persisted for the first implementation.
-- [ ] Define the minimum Jira scopes needed to read the project, board, sprints, and issues.
+- [ ] Configure read-only Jira scopes for the API operations selected for implementation; do not request write scopes.
+- [ ] Configure hosted token storage using Key Vault/managed identity; local automated tests use the in-memory secure-store fake.
 
-### Azure hosting setup
+### Azure hosting setup (deferred until production scope is approved)
 - [ ] Confirm the approved Azure hosting service; retain Azure App Service as the current candidate.
 - [ ] Provision separate frontend and backend hosting resources or confirm the selected deployment model.
 - [ ] Provision an approved secret store, preferably Azure Key Vault.
@@ -60,12 +68,10 @@ Build a manager-only React and Node.js dashboard that reads Jira Cloud sprint da
 - [ ] Identify the deployment and secret-rotation owners.
 
 ### Data and business-rule decisions
-- [ ] Ask the product owner how issues with no Story Points estimate should affect committed and completed totals.
-- [ ] Define display behavior for missing due dates and missing assignees.
-- [ ] Confirm the organization holiday-calendar source for stale-issue calculations.
-- [ ] Obtain or configure the organization holiday list before enabling stale-issue calculations.
-- [ ] Define the exact timezone used for current-date and due-date comparisons.
-- [ ] Define whether sprint, assignee, and epic filter values are preserved across page refreshes.
+- [x] Exclude issues without Story Points from numeric totals and report their count separately.
+- [x] Use `Asia/Kolkata`, Monday-Friday business days, and no holidays for prototype risk dates; define the exact stale boundary and missing-date behavior in the specification.
+- [x] Reset assignee/epic filters when the sprint changes and do not persist filter values across page reloads.
+- [x] Display a missing assignee as unavailable.
 
 ---
 
@@ -140,13 +146,13 @@ Build a manager-only React and Node.js dashboard that reads Jira Cloud sprint da
 - [ ] Send sprint, assignee, and epic selections to the backend or apply approved client filtering.
 - [ ] Reset dependent filter values where appropriate when the sprint changes.
 - [ ] Handle assignees or epics that have no issues in the selected sprint.
-- [ ] Preserve or intentionally reset filter state according to the chosen UX decision.
+- [x] Reset assignee/epic filters when the sprint changes; do not persist them across page reloads.
 
 ### Risk and blocker indicators
 - [ ] Identify issues whose Jira status is exactly `Blocked`.
-- [ ] Identify issues whose due date is before the current date and whose status is not `Done`.
-- [ ] Identify issues whose last-updated date is more than three organization-business-days old.
-- [ ] Implement organization-holiday-aware stale-date calculation.
+- [ ] Identify issues whose due date is before the current `Asia/Kolkata` date and whose status is not mapped to `Done`; missing/invalid due dates are not overdue.
+- [ ] Identify stale issues after three subsequent Monday-Friday business days have fully elapsed in `Asia/Kolkata`; missing/invalid update dates are not stale.
+- [ ] Implement the approved prototype stale-date calculation and boundary tests.
 - [ ] Calculate stale, overdue, and blocked risk types independently so an issue can match more than one rule.
 - [ ] Add risk metadata to issue API responses.
 - [ ] Highlight blocked, overdue, and stale issues visually in the dashboard.
@@ -194,7 +200,7 @@ Build a manager-only React and Node.js dashboard that reads Jira Cloud sprint da
 - [ ] Add an integration-level Jira error model that distinguishes authentication, authorization, and service errors.
 - [ ] Validate sample responses against active, upcoming, and completed sprints.
 
-### Azure integration
+### Azure integration (deferred until production scope is approved)
 - [ ] Deploy the backend to the approved Azure environment.
 - [ ] Deploy the frontend to the approved Azure environment.
 - [ ] Configure Entra ID redirect and sign-out URLs for Azure.
@@ -227,7 +233,7 @@ Build a manager-only React and Node.js dashboard that reads Jira Cloud sprint da
 - [ ] Test completed Story Points aggregation.
 - [ ] Test missing Story Points behavior after the product-owner decision is implemented.
 - [ ] Test blocked, overdue, and stale issue classification.
-- [ ] Test stale-date calculations across weekends and organization holidays.
+- [ ] Test stale-date calculations across weekends under the approved no-holidays prototype calendar.
 - [ ] Test assignee and epic filtering.
 - [ ] Test Jira pagination and API error mapping.
 - [ ] Test OAuth callback state validation and missing or revoked authorization states.
@@ -270,7 +276,7 @@ Build a manager-only React and Node.js dashboard that reads Jira Cloud sprint da
 - [ ] Verify committed and completed Story Points are displayed separately.
 - [ ] Verify blocked issues are highlighted and identifiable by issue key.
 - [ ] Verify overdue issues are highlighted and identifiable by issue key.
-- [ ] Verify stale issues follow the three-business-day organization-calendar rule.
+- [ ] Verify stale issues follow the approved `Asia/Kolkata`, Monday-Friday/no-holidays rule and exact three-day boundary.
 - [ ] Verify refresh occurs on page load and on sprint or filter changes.
 - [ ] Verify Jira API errors are visible and incomplete data is not presented as current.
 - [ ] Verify no notifications or automated alerts are sent.
@@ -309,13 +315,13 @@ Build a manager-only React and Node.js dashboard that reads Jira Cloud sprint da
 - [ ] Document secret rotation and Jira token revocation procedures.
 
 ### Business rules documentation
-- [ ] Document the blocked rule: Jira status exactly `Blocked`.
-- [ ] Document the overdue rule: due date before today and status not `Done`.
-- [ ] Document the stale rule: no update for more than three organization business days.
-- [ ] Document organization holiday-calendar handling.
-- [ ] Document committed versus completed Story Points calculations.
-- [ ] Document the final product-owner decision for issues with no Story Points estimate.
-- [ ] Document timezone and date-comparison conventions.
+- [x] Document the blocked rule using the configured Jira `Blocked` mapping; unknown statuses are not blocked.
+- [x] Document the overdue rule: due date before the current `Asia/Kolkata` date and status not mapped to `Done`; missing/invalid due dates are not overdue.
+- [x] Document the stale rule: after three subsequent Monday-Friday business days have fully elapsed in `Asia/Kolkata`, with no holidays; missing/invalid update dates are not stale.
+- [x] Document the prototype stale-date rule: Asia/Kolkata, Monday-Friday, no holidays, and stale at the start of the business day after three subsequent business days fully elapse.
+- [x] Document committed versus completed Story Points calculations.
+- [x] Document the decision to exclude unestimated issues from numeric sums and count them separately.
+- [x] Document timezone and date-comparison conventions.
 
 ### User and delivery documentation
 - [ ] Create concise setup and sign-in instructions for the Delivery Manager.
@@ -329,11 +335,10 @@ Build a manager-only React and Node.js dashboard that reads Jira Cloud sprint da
 ## Open decisions to close before or during delivery
 
 - [ ] Board name or ID for project `EPMCDMETST`.
-- [ ] Approved Azure hosting service.
-- [ ] Organization holiday calendar source and maintenance owner.
-- [ ] Story Points representation for issues with no estimate.
+- [ ] Jira site-specific status/field mappings and board configuration.
 - [ ] Jira and Entra application registration approvals.
 - [ ] Jira OAuth scope and token-persistence requirements.
+- [ ] Production hosting, monitoring, backup, and recovery approvals.
 
 ## Progress updates
 
