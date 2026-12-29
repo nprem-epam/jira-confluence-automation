@@ -121,7 +121,12 @@ This constitution defines the principles and constraints for specifying, plannin
 
 - Jira Cloud project `EPMCDMETST` is the initial data scope. The board name or ID remains an open setup decision.
 - The linked project specification defines Jira integration; Confluence integration is not currently specified and MUST NOT be added until its use cases, data access, and authorization requirements are documented.
-- Azure hosting, the organization holiday calendar, and treatment of issues without Story Points estimates remain open decisions and MUST be resolved before implementing behavior that depends on them.
+- The prototype risk calendar is `Asia/Kolkata`, Monday-Friday, with no holidays. An issue without Story Points is excluded from numeric sums and counted separately.
+- The Jira board ID and site-specific sprint, status, Story Points, epic, assignee, due-date, and updated-date mappings remain administrator setup decisions.
+- T002 security defaults are approved: single-tenant Entra OIDC authorization-code sign-in with PKCE, `Dashboard.Manager` authorization, server-side sessions, Jira 3LO authorization-code flow, one-time manager-bound state, read-only scopes, and secure-store token handling.
+- Tenant/app IDs, app-role assignment, exact Jira scopes/callback, and Key Vault resource/reference are environment configuration required before live provider validation; do not hard-code or place secrets in documentation.
+- Use an in-memory secure-store fake for local automated tests and Azure Key Vault with managed identity for hosted Azure deployments.
+- Azure hosting and production deployment are deferred; hosting, monitoring, backup, and recovery MUST be approved before production release, not before prototype implementation.
 
 ## Governance
 

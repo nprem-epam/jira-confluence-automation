@@ -1,6 +1,6 @@
 # Implementation Tasks: Jira Sprint Risk Dashboard
 
-**Status**: Draft - tasks after the clarification gate are blocked until Gate 0 is approved.
+**Status**: T008 approved the local foundation scope (T009-T013); Jira-specific work remains gated on deferred T004 configuration.
 **Plan**: [plan.md](./plan.md) | **Specification**: [specification.md](./specification.md)
 
 ## Task Rules
@@ -15,92 +15,113 @@
 ### T001 - Decide Jira refresh and persistence policy
 
 **Depends on**: None
+**Status**: Complete (2026-12-28)
 
 **Acceptance criteria**:
 
-- The specification selects live reads or a persisted snapshot/cache; the choice is consistent across the data model, FR-029 through FR-032, and SC-009.
-- If snapshots are selected, the spec defines snapshot scope, completeness/publication boundary, retention, deletion, and behavior after a failed refresh.
-- The spec states what `fetchedAt` means and whether prior data may remain visible during a refresh.
+- **Decision**: Persist the latest complete snapshot per selected sprint and Jira authorization; retrieve the sprint list live from Jira.
+- Publish or replace a sprint snapshot atomically only after all required Jira pages and fields have been fetched successfully.
+- Keep only the latest snapshot per authorization/sprint. Purge snapshots and secure-store token/reference on disconnect, manager access revocation, or offboarding.
+- On refresh failure, return an explicit error and clear the dashboard data for that selection; do not return or display the older snapshot as current or stale.
+- Define `fetchedAt` as the UTC completion time of the successful complete Jira fetch.
+- The data model, persistence/freshness rules, FR-029 through FR-032, SC-009, and open clarifications in `specification.md` consistently reflect this decision.
 
 ### T002 - Approve identity, manager authorization, and Jira OAuth behavior
 
 **Depends on**: None
+**Status**: Complete - defaults approved by the user on 2026-12-29; provider registration values are required before live authentication tests
 
 **Acceptance criteria**:
 
-- The specification defines authorized Entra tenant and manager group/app-role/claim, including behavior when access is removed during a session.
-- `/session` behavior for authenticated non-managers is explicit and reconciled with SC-008; protected dashboard-data endpoints remain manager-only.
-- Jira OAuth scopes, callback registration, user association, state expiry/replay validation, refresh, revocation/disconnect, and failure statuses are specified.
-- The token store and per-manager secret-reference approach are approved; token values are never stored in PostgreSQL.
+- **Decided**: Use a single-tenant Entra app with OIDC authorization-code sign-in via PKCE and a supported Microsoft authentication library. Validate issuer, audience, signature, expiry, nonce, and state.
+- **Decided**: Authorize only the Entra app role `Dashboard.Manager` on every protected API request. Authenticated non-managers receive `200` with `managerAuthorized: false` from `/session`; protected dashboard-data endpoints return `403`.
+- **Decided**: Use an opaque server-side session with `HttpOnly`, `Secure` under HTTPS, and `SameSite=Lax` cookies; CSRF protection for state-changing requests; exact allowed-origin configuration; and no browser token storage. The app session cannot outlive the validated Entra token. Role removal takes effect when the next token/session validation reflects it; deny access and purge that manager's Jira authorization data then. Logout destroys the app session and clears the cookie.
+- **Decided**: Use Atlassian OAuth 2.0 three-legged authorization-code flow server-side with site-restricted grants, read-only scopes only, exact redirect-URI matching, and random one-time manager-bound `state` expiring after 10 minutes. Callback failures use a fixed safe redirect and generic error code.
+- **Decided**: Bind Jira authorization to the Entra `tenantId` and `objectId`. Never store provider tokens in PostgreSQL or browser storage. Rotate refreshed tokens in the secure store; invalid/revoked grants require reconnection and their stored token is removed.
+- **Decided**: Use Azure Key Vault with managed identity for hosted Azure environments. Local automated tests use mocked providers and an in-memory secure-store adapter; local client secrets are supplied only through process environment or a Git-ignored local configuration file.
+- Tenant/client IDs, role assignment, exact registered callback, exact read-scope identifiers, and Key Vault resource/reference are environment values, not code constants; configure them before live provider tests in T018.
 
 ### T003 - Define sprint and Story Points calculations
 
 **Depends on**: None
+**Status**: Complete (2026-12-28)
 
 **Acceptance criteria**:
 
-- The specification defines committed and completed point formulas, including issues added/removed/re-estimated after sprint start.
-- Metric availability and labels are defined for active, upcoming, and completed sprints.
-- Treatment of unestimated issues is explicit and consistent in requirements, examples, and success criteria.
-- Selector behavior when Jira returns zero or multiple active sprints is specified.
+- **Decision**: For the selected sprint, committed points are the sum of estimates for current sprint members; additions, removals, and re-estimates change the total. Completed points are the estimates for selected-sprint issues mapped to `Done`.
+- **Decision**: Exclude unestimated issues from numeric sums and report their count separately.
+- **Decision**: Show metrics for active, upcoming, and completed selected sprints; upcoming sprints have zero completed points.
+- Sprint selection defaults to the only/most recent active sprint, otherwise the most recent completed sprint, otherwise the most recent upcoming sprint; show an empty state if no sprints exist.
+- The specification's requirements, response example, and success criteria agree with these decisions.
 
 ### T004 - Confirm Jira board, project, statuses, and field mappings
 
 **Depends on**: None
+**Status**: Deferred for local foundation - Jira administrator owns the remaining values, required before Jira board/API integration
 
 **Acceptance criteria**:
 
-- The configured board ID is recorded and its availability/change behavior is defined.
-- Sprint issue results are explicitly constrained to project `EPMCDMETST`, or a broader scope is approved and documented.
-- Jira sprint-state-to-UI-category mappings and unknown-state behavior are specified.
-- Status matching and mappings for `Blocked` and `Done`, plus Story Points, epic, assignee, due date, and updated-date fields, are explicit.
-- Missing or unavailable required fields have defined failure or nullable-field behavior.
+- **Decided**: Sprint issue results are constrained to project `EPMCDMETST`.
+- **Decided**: Map Jira sprint states `active` -> `active`, `future` -> `upcoming`, and `closed` -> `completed`; unknown states fail visibly.
+- **Decided**: Resolve configured Jira fields by the supplied names (Story Points, Epic, assignee, due date, updated date); fail visibly if a field is missing or ambiguous.
+- **Deferred**: The Jira administrator must provide the board ID and exact project status names for `Blocked` and `Done` before board-specific API work. Keep the board ID in environment configuration, never in code.
+- **Decided**: If the board/backend source is unavailable, show the standard unavailable-source error and do not display a prior snapshot as current or stale.
+- **Decided**: Issue key, summary, and status are required; if missing or invalid, fail the complete refresh and do not publish a snapshot. Story Points, assignee, epic, due date, and updated date may be null and are displayed as unavailable.
+- **Decided**: Unknown issue statuses are not treated as `Blocked` or `Done`.
 
 ### T005 - Define date and risk boundaries
 
 **Depends on**: None
+**Status**: Complete
 
 **Acceptance criteria**:
 
-- The timezone and organization business/holiday calendar are identified.
-- The stale threshold defines the exact three-business-day boundary and treatment of the current/partial day.
-- Overdue behavior defines date-only due-date comparison and the current-date boundary.
-- Missing dates and unknown statuses have explicit risk-classification behavior.
+- **Decided**: Use the `Asia/Kolkata` timezone and a Monday-Friday business calendar with no holidays for the prototype.
+- **Decided**: An issue becomes stale at the start of the local business day after three subsequent Monday-Friday business days have fully elapsed since its last update.
+- **Decided**: A due date is overdue only after its local calendar date. Missing/invalid due and updated dates are displayed as unavailable and are not classified as overdue/stale.
+- **Decided**: Unknown Jira statuses do not count as `Blocked` or `Done`.
 
 ### T006 - Finalize filters, API behavior, and dashboard navigation
 
 **Depends on**: T003, T004
+**Status**: Blocked - Jira configuration dependency T004 remains incomplete
 
 **Acceptance criteria**:
 
-- Assignee and epic selectors' single/multi-select behavior, conjunction semantics, reset behavior, and affected summaries are defined.
-- Initial sprint selection, no-active-sprint fallback, option-list behavior, and state persistence across reloads are specified.
-- API request validation, stable error codes/statuses, sprint ordering/limits, and behavior for stale filter identifiers are documented.
-- Jira upstream pagination, supported issue-volume target, and application issue pagination/response-size behavior are defined.
-- The issue fields/order/linking, risk summaries, refresh-error treatment, and safe retry states are described.
+- **Decided**: Assignee and epic selectors are single-select, combine with AND, reset on sprint change, and use complete options from the first unfiltered dashboard response.
+- **Decided**: Default to the only/most recent active sprint, otherwise the most recent completed sprint, otherwise the most recent upcoming sprint; show an empty state when no sprints exist.
+- **Decided**: Filters apply to issue details and all issue-derived summaries; filter options remain complete. Filters are not persisted across reloads. Invalid/stale filters return `400` and the UI clears the rejected filter.
+- **Decided**: Show linked issue key, summary, status, assignee, epic, due date, updated date, and risks; order risky issues first, then key ascending. Risk labels order as `blocked`, `overdue`, `stale`.
+- **Decided**: Use cursor pages of up to 100 issue details, while calculating summaries over the complete matching set. Support at most 500 issues per sprint; larger sprints return an explicit error and no truncated result.
+- **Decided**: Target successful dashboard refresh P95 <= 10 seconds for a sprint of up to 500 issues under normal Jira availability.
+- **Decided**: Use a stable error envelope and the specified HTTP/error-code mapping, forward `Retry-After` for Jira rate limits, and offer manual retry without automatic retries.
+- **Decided**: Sprint lists are ordered active, upcoming, completed; within each state, active sprints are most-recent-first, upcoming by earliest start date, and completed by most-recent end date.
+- Complete T006 after the Jira board and field/status configuration dependency in T004 is approved.
 
 ### T007 - Confirm release and operational scope
 
 **Depends on**: None
+**Status**: Complete (2026-12-28)
 
 **Acceptance criteria**:
 
-- Jira-only scope for this feature is confirmed; Confluence remains excluded unless separately specified.
-- Performance, scale, browser, and accessibility verification targets are either documented or explicitly deferred.
-- Azure hosting and production operations are selected, or explicitly recorded as a production-release blocker rather than an implementation assumption.
-- External prerequisites and decision owners (Entra/Jira registrations, secure store, Azure) are recorded.
+- **Decided**: This release is a Jira-only acceptance-ready prototype; Confluence is a separate future feature.
+- **Decided**: Azure hosting and production deployment are deferred and are production-release blockers until hosting, monitoring, backup, and recovery are approved.
+- **Decided**: Prototype scale is at most 500 sprint issues, with successful dashboard refresh P95 <= 10 seconds under normal Jira availability. Supported browser targets remain open; accessibility checks remain required by the constitution.
+- Entra/Jira administrator, platform owner, Delivery Manager/organization calendar owner, and product owner are recorded as responsible decision roles.
 
 ### T008 - Close Gate 0 and publish the approved baseline
 
-**Depends on**: T001, T002, T003, T004, T005, T006, T007
+**Depends on**: T001, T002, T003, T005, T007
+**Status**: Complete (2026-12-29) - user approved T009-T013; T004 board ID and Blocked/Done mappings are deferred to the Jira administrator and remain prerequisites for Jira-specific integration
 
 **Acceptance criteria**:
 
 - All P0 contradictions in [clarify.md](./clarify.md) are resolved.
-- Every P1 decision is resolved before the phase that needs it; any deferred decision has an owner and does not block the next phase.
+- Every P1 decision is resolved before the phase that needs it; deferred T004 configuration has the Jira administrator as owner and does not block the local foundation, but blocks Jira board/API work.
 - `specification.md` reflects approved behavior and its API, data model, examples, and success criteria agree.
 - `plan.md` and this task file reflect the approved decisions; constitution/manifest version mismatch is assigned to T009.
-- Product/technical owners approve implementation readiness.
+- **Approved by the user on 2026-12-29**: Start T009-T013 only. Do not start identity/Jira integration or dashboard feature tasks under this approval.
 
 ## Phase 1 - Local platform and project foundation
 
@@ -149,6 +170,7 @@
 - Required environment settings are validated at startup with explicit, secret-safe errors.
 - Safe `.env.example` templates document required local settings without real credentials.
 - Root or application scripts consistently expose install, dev, lint, build, and test commands.
+- Configure Vitest and React Testing Library for frontend tests, Playwright for browser E2E tests, and retain Node.js `node:test` for backend tests.
 - Frontend and backend builds pass from a clean install.
 
 ### T013 - Verify M1 reproducible local foundation
@@ -172,7 +194,8 @@
 
 **Acceptance criteria**:
 
-- Sign-in establishes a server-validated Entra identity using the approved tenant/configuration.
+- Sign-in uses OIDC authorization code with PKCE and validates issuer, audience, signature, expiry, nonce, and state.
+- The server-side session uses the approved cookie attributes, CSRF, and configured-origin policy; it cannot outlive the validated Entra token.
 - Missing, invalid, expired, and revoked sessions return the approved safe status and error shape.
 - Session identity data is limited to the approved minimum; tokens and secrets never reach browser code or logs.
 - Automated tests cover valid and invalid session cases.
@@ -184,9 +207,9 @@
 
 **Acceptance criteria**:
 
-- Every protected dashboard-data route checks the approved manager claim/group/app-role server-side.
+- Every protected dashboard-data route checks the `Dashboard.Manager` role claim server-side.
 - Authenticated non-managers receive the approved `/session` response and cannot retrieve dashboard data.
-- Authorization removal takes effect according to the approved policy.
+- When a renewed/validated Entra identity no longer has the role, access is denied and authorization-scoped Jira data is purged.
 - Tests cover unauthenticated, non-manager, authorized, and authorization-removed cases for protected routes.
 
 ### T016 - Implement Jira secure-store adapter and OAuth lifecycle
@@ -196,10 +219,10 @@
 
 **Acceptance criteria**:
 
-- OAuth start/callback uses the approved scopes and registered redirect URI.
-- OAuth state is bound to the initiating manager, expires, and cannot be replayed.
+- OAuth start/callback uses configured read-only scopes and the exact registered redirect URI.
+- OAuth state is unpredictable, bound to the initiating Entra tenant/object, single-use, and expires after 10 minutes.
 - Token exchange, refresh, revocation/disconnect, and reconnect behavior follow the approved lifecycle.
-- Access and refresh tokens are stored only in the approved secure store; PostgreSQL stores only the approved reference/metadata.
+- Access and refresh tokens are stored only in the secure-store adapter; hosted Azure uses Key Vault with managed identity, local tests use an in-memory fake, and PostgreSQL stores only an opaque reference/metadata.
 - Tests cover invalid state, callback errors, missing/revoked authorization, and token-store failures without exposing secrets.
 
 ### T017 - Build sign-in, access-denied, and Jira connection UI
@@ -260,8 +283,9 @@
 **Acceptance criteria**:
 
 - Jira pagination retrieves every required page or fails the whole refresh.
+- Sprints with more than 500 issues return `422 SPRINT_TOO_LARGE` and never publish an incomplete snapshot; tests cover 500 and 501 issue cases.
 - A partial page set is never published or represented as a successful current result.
-- The approved live-read or snapshot policy is implemented, including completeness boundary and `fetchedAt`.
+- The approved per-sprint snapshot policy is implemented, including the completeness boundary and `fetchedAt`.
 - Authorization scoping prevents one manager from receiving another manager's Jira-visible data.
 - Tests cover pagination, mid-fetch failure, empty sprint, and cross-authorization isolation.
 
@@ -273,8 +297,10 @@
 **Acceptance criteria**:
 
 - API responses conform to the approved contract and stable error envelope.
+- Populate `contracts/openapi.yaml` with the approved routes, schemas, errors, and pagination contract; validate API responses against it.
 - Status counts, point totals, filter options, and issue results use the approved formulas and filter semantics.
 - Invalid sprint/filter identifiers are rejected without querying arbitrary Jira data.
+- Invalid/stale filter IDs return the approved `400` error; issue cursors are bound to the manager, sprint, filters, and snapshot.
 - Application response limits/pagination follow the approved issue-volume contract.
 - Contract tests cover representative active, upcoming, and completed sprints and combined filters.
 
@@ -390,6 +416,7 @@
 - Tests cover unauthorized access, Jira authorization expiry/failure, empty data, upstream failure, and overlapping requests.
 - SC-001 through SC-009 are mapped to passing tests or their approved replacements.
 - Tests use mocks or a dedicated non-production test environment and do not change production Jira data.
+- SC-010 and SC-011 are mapped to repeatable performance and pagination checks with the environment and results recorded.
 
 ### T032 - Run security, dependency, build, and regression checks
 
@@ -398,6 +425,7 @@
 **Acceptance criteria**:
 
 - Frontend lint/build, backend build/tests, migration tests, API contract tests, and end-to-end tests pass.
+- Performance verification records the P95 refresh time for a 500-issue sprint under normal Jira availability and confirms the 10-second bound.
 - Repository-available dependency and secret checks pass; findings are resolved or documented with an owner and disposition.
 - Logs and error responses are checked for tokens, secrets, and unnecessary Jira personal data.
 - No partial Jira result is presented as current and no cross-manager data leakage is observed in tests.
