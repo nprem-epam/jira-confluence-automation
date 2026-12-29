@@ -56,6 +56,7 @@ export const up = (pgm) => {
       CONSTRAINT jira_sprints_source_run_fk
         FOREIGN KEY (authorization_id, source_sync_run_id)
         REFERENCES jira_sync_runs (authorization_id, sync_run_id)
+        ON DELETE CASCADE
     );
 
     CREATE TABLE jira_issues (
@@ -79,6 +80,7 @@ export const up = (pgm) => {
       CONSTRAINT jira_issues_source_run_fk
         FOREIGN KEY (authorization_id, source_sync_run_id)
         REFERENCES jira_sync_runs (authorization_id, sync_run_id)
+        ON DELETE CASCADE
     );
 
     CREATE TABLE sprint_issues (
@@ -98,6 +100,7 @@ export const up = (pgm) => {
       CONSTRAINT sprint_issues_source_run_fk
         FOREIGN KEY (authorization_id, source_sync_run_id)
         REFERENCES jira_sync_runs (authorization_id, sync_run_id)
+        ON DELETE CASCADE
     );
 
     CREATE INDEX jira_sync_runs_authorization_started_idx

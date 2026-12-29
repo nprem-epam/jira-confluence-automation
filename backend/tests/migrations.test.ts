@@ -83,8 +83,8 @@ test(
           `INSERT INTO jira_authorizations
              (authorization_id, entra_tenant_id, entra_object_id,
               jira_account_id, jira_cloud_id, token_secret_reference)
-             VALUES ($1, 'tenant', $2, $2, $2, $2)`,
-          [id, account],
+             VALUES ($1, 'tenant', $3, $2, $2, $2)`,
+          [id, account, randomUUID()],
         );
       }
 
@@ -143,8 +143,12 @@ test(
       assert.equal(remainingMembership.rowCount, 0);
     } finally {
       await client.query(
-        'DELETE FROM jira_authorizations WHERE authorization_id = ANY($1::uuid[])',
-        [[authorizationId, otherAuthorizationId]],
+        'DELETE FROM jira_authorizations WHERE authorization_id = $1',
+        [authorizationId],
+      );
+      await client.query(
+        'DELETE FROM jira_authorizations WHERE authorization_id = $1',
+        [otherAuthorizationId],
       );
       await client.end();
     }
